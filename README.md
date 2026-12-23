@@ -98,6 +98,15 @@ Feel free to fork this repository and submit a pull request.
 📜 License
 
 This project is licensed under the MIT License.
+🌐 Live Demo
+
+🚀 Try TruthGuard AI Live:
+
+👉 https://truth-ai-multimodal-misinformation-detection-716j-875104842539.asia-south1.run.app/
+
+Experience AI-powered Fake News Detection and Fact Verification.
+
+Detect. Verify. Trust
 
 ⭐ Support
 
