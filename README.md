@@ -39,20 +39,11 @@ git clone https://github.com/YOUR_USERNAME/truthguard-ai.git
 bash
 cd truthguard-ai
 
-3. Install Dependencies
-bash
-npm install
-
-4. Configure Environment Variables
+3. Configure Environment Variables
 
 Create a .env file and add the required API credentials.
 
 Never publish your API keys or passwords.
-
-5. Run the Application
-bash
-npm run dev
-
 
 Open the local URL displayed in your terminal.
 
@@ -88,10 +79,6 @@ Purpose: Fake News Detection and Fact Verification.
 Contributions, suggestions, and feedback are welcome!
 
 Feel free to fork this repository and submit a pull request.
-
-📜 License
-
-This project is licensed under the MIT License.
 🌐 Live Demo
 
 🚀 Try TruthGuard AI Live:
