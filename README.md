@@ -18,7 +18,7 @@ Our mission is to promote digital awareness, fight misinformation, and help peop
 The main objective of TruthGuard AI is to help people recognize misinformation and evaluate the credibility of information available on the internet.
 
 The platform aims to encourage responsible information sharing and improve digital literacy.
-
+TEST THE PROJECT👉https://truth-ai-multimodal-misinformation-detection-716j-875104842539.asia-south1.run.app/
 🛠️ Technologies Used
 HTML
 CSS
@@ -28,24 +28,7 @@ TypeScript (if applicable)
 Artificial Intelligence
 Google Gemini API (if applicable)
 🚀 Getting Started
-
-Follow these steps to run the project locally.
-
-1. Clone the Repository
-bash
-git clone https://github.com/YOUR_USERNAME/truthguard-ai.git
-
-2. Navigate to the Project
-bash
 cd truthguard-ai
-
-3. Configure Environment Variables
-
-Create a .env file and add the required API credentials.
-
-Never publish your API keys or passwords.
-
-Open the local URL displayed in your terminal.
 
 📸 Project Screenshots
 
