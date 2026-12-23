@@ -1,0 +1,232 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidAnalysisId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isPercent(val) {
+      return (val is int || val is float) && val >= 0 && val <= 100;
+    }
+
+    function isValidStringList(val, maxSize) {
+      return val is list
+        && val.size() <= maxSize
+        && (val.size() == 0 || (val[0] is string && val[0].size() <= 1000));
+    }
+
+    function isValidMapList(val, maxSize) {
+      return val is list
+        && val.size() <= maxSize
+        && (val.size() == 0 || val[0] is map);
+    }
+
+    function hasOwnerProfile(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+    }
+
+    // 3. Entity Validation Blueprints (called on both create and update)
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'photoURL', 'authProvider', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'photoURL', 'authProvider', 'role', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 && data.uid == request.auth.uid && data.uid == userId
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 320
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.photoURL is string && data.photoURL.size() <= 1000
+        && data.authProvider is string && data.authProvider in ['google.com', 'password']
+        && data.role is string && data.role == 'USER'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAnalysisRecord(data, userId, docId) {
+      return data.keys().hasAll([
+          'ownerId', 'analysisId', 'contentType', 'credibilityScore',
+          'truePercentage', 'falsePercentage', 'verificationCategory', 'riskLevel',
+          'summary', 'whyItIsWrong', 'correctedFact', 'confidenceExplanation',
+          'limitations', 'extractedClaims', 'suspiciousSentences', 'evidenceAndReferences',
+          'aiExplanation', 'recommendations', 'rawInput', 'timestamp', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'analysisId', 'contentType', 'credibilityScore',
+          'truePercentage', 'falsePercentage', 'verificationCategory', 'riskLevel',
+          'summary', 'whyItIsWrong', 'correctedFact', 'confidenceExplanation',
+          'limitations', 'extractedClaims', 'suspiciousSentences', 'evidenceAndReferences',
+          'aiExplanation', 'recommendations', 'rawInput', 'timestamp', 'createdAt'
+        ])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId == request.auth.uid && data.ownerId == userId
+        && isValidAnalysisId(data.analysisId) && data.analysisId == docId
+        && data.contentType is string && data.contentType in ['text', 'image', 'video', 'audio', 'url']
+        && isPercent(data.credibilityScore)
+        && isPercent(data.truePercentage)
+        && isPercent(data.falsePercentage)
+        && data.verificationCategory is string && data.verificationCategory in ['TRUE', 'FALSE', 'MISLEADING', 'UNVERIFIED', 'OUTDATED']
+        && data.riskLevel is string && data.riskLevel in ['LOW', 'MEDIUM', 'HIGH']
+        && data.summary is string && data.summary.size() <= 1000
+        && data.whyItIsWrong is string && data.whyItIsWrong.size() <= 4000
+        && data.correctedFact is string && data.correctedFact.size() <= 2000
+        && data.confidenceExplanation is string && data.confidenceExplanation.size() <= 2000
+        && data.limitations is string && data.limitations.size() <= 2000
+        && isValidMapList(data.extractedClaims, 20)
+        && isValidStringList(data.suspiciousSentences, 20)
+        && isValidMapList(data.evidenceAndReferences, 20)
+        && data.aiExplanation is string && data.aiExplanation.size() <= 6000
+        && isValidStringList(data.recommendations, 15)
+        && data.rawInput is string && data.rawInput.size() <= 2000
+        && data.timestamp is string && data.timestamp.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    function isValidUserPreferences(data, userId) {
+      return data.keys().hasAll(['ownerId', 'strictness', 'autoReport', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'strictness', 'autoReport', 'updatedAt'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 && data.ownerId == request.auth.uid && data.ownerId == userId
+        && data.strictness is string && data.strictness in ['balanced', 'strict', 'lenient']
+        && data.autoReport is bool
+        && data.updatedAt is timestamp;
+    }
+
+    // 4. User Profile Collection (PII Isolated — Owner Only, No List)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (request.auth.token.email == null || incoming().email == request.auth.token.email);
+
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().role == existing().role
+        && incoming().authProvider == existing().authProvider
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
+
+      allow delete: if isVerified() && isValidId(userId) && isOwner(userId);
+
+      // 5. User-Scoped Analyses Subcollection (Master Gate + Immutable)
+      match /analyses/{analysisId} {
+        allow get: if isValidId(userId)
+          && isValidAnalysisId(analysisId)
+          && isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow list: if isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidAnalysisId(analysisId)
+          && isOwner(userId)
+          && isValidAnalysisRecord(incoming(), userId, analysisId)
+          && incoming().createdAt == request.time
+          && hasOwnerProfile(userId);
+
+        allow update: if false;
+
+        allow delete: if isVerified()
+          && isValidId(userId)
+          && isValidAnalysisId(analysisId)
+          && isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+      }
+
+      // 6. User-Scoped Saved Reports Subcollection (Master Gate + Immutable)
+      match /savedReports/{reportId} {
+        allow get: if isValidId(userId)
+          && isValidAnalysisId(reportId)
+          && isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow list: if isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidAnalysisId(reportId)
+          && isOwner(userId)
+          && isValidAnalysisRecord(incoming(), userId, reportId)
+          && incoming().createdAt == request.time
+          && hasOwnerProfile(userId);
+
+        allow update: if false;
+
+        allow delete: if isVerified()
+          && isValidId(userId)
+          && isValidAnalysisId(reportId)
+          && isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+      }
+
+      // 7. User-Scoped Preferences Subcollection (Master Gate)
+      match /preferences/{prefId} {
+        allow get: if isValidId(userId)
+          && isValidId(prefId)
+          && prefId == 'settings'
+          && isOwner(userId);
+
+        allow list: if false;
+
+        allow create: if isVerified()
+          && isValidId(userId)
+          && isValidId(prefId)
+          && prefId == 'settings'
+          && isOwner(userId)
+          && isValidUserPreferences(incoming(), userId)
+          && incoming().updatedAt == request.time
+          && hasOwnerProfile(userId);
+
+        allow update: if isVerified()
+          && isValidId(userId)
+          && isValidId(prefId)
+          && prefId == 'settings'
+          && isOwner(userId)
+          && isValidUserPreferences(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['strictness', 'autoReport', 'updatedAt']);
+
+        allow delete: if false;
+      }
+    }
+  }
+}

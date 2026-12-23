@@ -1,0 +1,216 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile containing PII isolated per authenticated user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the account owner."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 320,
+          "description": "Authenticated user email address."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "User display name."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 1000,
+          "description": "Optional profile avatar URL from Google or user settings."
+        },
+        "authProvider": {
+          "type": "string",
+          "enum": ["google.com", "password"],
+          "description": "Authentication provider used to sign in."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["USER"],
+          "description": "Standard user role (non-elevatable by client)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["uid", "email", "displayName", "photoURL", "authProvider", "role", "createdAt", "updatedAt"]
+    },
+    "AnalysisRecord": {
+      "title": "AnalysisRecord",
+      "description": "Fact-verification analysis report owned strictly by the authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the user who ran this analysis."
+        },
+        "analysisId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique identifier for the analysis report."
+        },
+        "contentType": {
+          "type": "string",
+          "enum": ["text", "image", "video", "audio", "url"]
+        },
+        "credibilityScore": {
+          "type": "number"
+        },
+        "truePercentage": {
+          "type": "number"
+        },
+        "falsePercentage": {
+          "type": "number"
+        },
+        "verificationCategory": {
+          "type": "string",
+          "enum": ["TRUE", "FALSE", "MISLEADING", "UNVERIFIED", "OUTDATED"]
+        },
+        "riskLevel": {
+          "type": "string",
+          "enum": ["LOW", "MEDIUM", "HIGH"]
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "whyItIsWrong": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "correctedFact": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "confidenceExplanation": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "limitations": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "extractedClaims": {
+          "type": "array",
+          "description": "Bounded list (max 20) of extracted claims."
+        },
+        "suspiciousSentences": {
+          "type": "array",
+          "description": "Bounded list (max 20) of flagged phrases."
+        },
+        "evidenceAndReferences": {
+          "type": "array",
+          "description": "Bounded list (max 20) of source links."
+        },
+        "aiExplanation": {
+          "type": "string",
+          "maxLength": 6000
+        },
+        "recommendations": {
+          "type": "array",
+          "description": "Bounded list (max 15) of next steps."
+        },
+        "rawInput": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "timestamp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "analysisId",
+        "contentType",
+        "credibilityScore",
+        "truePercentage",
+        "falsePercentage",
+        "verificationCategory",
+        "riskLevel",
+        "summary",
+        "whyItIsWrong",
+        "correctedFact",
+        "confidenceExplanation",
+        "limitations",
+        "extractedClaims",
+        "suspiciousSentences",
+        "evidenceAndReferences",
+        "aiExplanation",
+        "recommendations",
+        "rawInput",
+        "timestamp",
+        "createdAt"
+      ]
+    },
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Per-user fact-checking preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "strictness": {
+          "type": "string",
+          "enum": ["balanced", "strict", "lenient"]
+        },
+        "autoReport": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "strictness", "autoReport", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile isolated by owner UID."
+    },
+    "/users/{userId}/analyses/{analysisId}": {
+      "schema": { "$ref": "#/entities/AnalysisRecord" },
+      "description": "User-scoped history of completed verification analyses."
+    },
+    "/users/{userId}/savedReports/{reportId}": {
+      "schema": { "$ref": "#/entities/AnalysisRecord" },
+      "description": "User-scoped bookmarked verification reports."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/UserPreferences" },
+      "description": "User-scoped system settings document (prefId = 'settings')."
+    }
+  }
+}

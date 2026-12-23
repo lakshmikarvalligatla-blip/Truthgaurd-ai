@@ -1,0 +1,6 @@
+{
+  "name": "TRUTH AI – Multimodal Misinformation Detection & Fact Verification System",
+  "description": "Detect the Fake. Verify the Facts. Protect the Truth. Advanced AI-powered multimodal misinformation detection and fact verification system for text, images, video, audio, and URLs.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
