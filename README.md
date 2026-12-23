@@ -59,12 +59,6 @@ Open the local URL displayed in your terminal.
 📸 Project Screenshots
 
 Add screenshots of your TruthGuard AI website here.
-
-Example:
-
-markdown
-![TruthGuard AI Dashboard](screenshots/dashboard.png)
-
 🔮 Future Enhancements
 Advanced AI-based fact verification.
 Integration with trusted news sources.
